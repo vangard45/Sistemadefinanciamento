@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Financeiro Corporativo</title>
+    <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=microsoft.com&sz=64">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="home.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+</head>
+<body>
+    <canvas id="canvas-particulas"></canvas>
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- MENU LATERAL RECOLHIDO (EXIBE APENAS ÍCONES ATÉ O HOVER) -->
+    <nav class="menu-lateral" id="menuLateral">
+        <ul>
+            <li class="item-menu ativo" onclick="mostrarTela('painelgeral', this)"><a href="javascript:void(0)"><span class="icon"><i class="bi bi-grid-1x2-fill"></i></span><span class="text-link">Painel</span></a></li>
+            <li class="item-menu" onclick="mostrarTela('telaclientes', this)"><a href="javascript:void(0)"><span class="icon"><i class="bi bi-people-fill"></i></span><span class="text-link">Clientes</span></a></li>
+            <li class="item-menu" onclick="mostrarTela('tela-caixinhas', this)"><a href="javascript:void(0)"><span class="icon"><i class="bi bi-piggy-bank-fill"></i></span><span class="text-link">Caixinhas</span></a></li>
+            <li class="item-menu" onclick="mostrarTela('tela-financas', this)"><a href="javascript:void(0)"><span class="icon"><i class="bi bi-wallet2"></i></span><span class="text-link">Finanças</span></a></li>
+            <li class="item-menu" onclick="mostrarTela('tela-perfil', this)"><a href="javascript:void(0)"><span class="icon"><i class="bi bi-person-badge-fill"></i></span><span class="text-link">Perfil</span></a></li>
+        </ul>
+    </nav>
+
+    <!-- BOTÃO FLUTUANTE DE AJUDA DO SISTEMA -->
+    <button class="btn-ajuda-flutuante" onclick="abrirModalAjuda()" title="Precisa de Ajuda?"><i class="bi bi-question-lg"></i></button>
+
+    <div class="conteudo" id="conteudo-principal" style="display: none;"> 
+        <!-- PAINEL GERAL -->
+        <div id="painelgeral" class="tela visivel">
+            <header class="topo-perfil-card animar-entrada">
+                <div class="perfil-topo">
+                    <div class="avatar" id="avatar-usuario"><i class="bi bi-person-fill"></i></div>
+                    <div class="info-topo">
+                        <h1 id="mostrarNome">Carregando...</h1>
+                        <span class="saldo-topo-mini">Saldo em Conta: <strong id="painel-saldo-conta-topo">R$ 0,00</strong></span>
+                    </div>
+                </div>
+                <button class="btn-tema-rapido" onclick="alternarTemaRapido()" title="Alternar Tema"><i class="bi bi-palette-fill"></i></button>
+            </header>
+
+            <div class="grade-resumo animar-entrada">
+                <div class="card-resumo destaque-card">
+                    <div class="card-header-icon"><span class="rotulo"><i class="bi bi-safe2-fill"></i> Saldo Líquido Total Consolidado</span><span class="badge-status">Ativo</span></div>
+                    <span class="valor" id="painel-saldo-liquido">R$ 0,00</span>
+                </div>
+                <div class="card-resumo card-clicavel" onclick="irParaHistoricoFiltrado('entradas')"><span class="rotulo"><i class="bi bi-graph-up-arrow icon-verde"></i> Entradas (Mês) <i class="bi bi-arrow-right-short"></i></span><span class="valor res-gasto" id="painel-total-entradas">R$ 0,00</span></div>
+                <div class="card-resumo card-clicavel" onclick="irParaHistoricoFiltrado('gastos')"><span class="rotulo"><i class="bi bi-graph-down-arrow icon-vermelho"></i> Gastos (Mês) <i class="bi bi-arrow-right-short"></i></span><span class="valor res-saldo" id="painel-total-gastos">R$ 0,00</span></div>
+                <div class="card-resumo card-clicavel" onclick="mostrarTela('telaclientes')"><span class="rotulo"><i class="bi bi-cash-stack icon-azul"></i> Total Investido / Vendas <i class="bi bi-arrow-right-short"></i></span><span class="valor res-entrada" id="painel-emprestado">R$ 0,00</span></div>
+                <div class="card-resumo card-clicavel" onclick="mostrarTela('telaclientes')"><span class="rotulo"><i class="bi bi-check-circle-fill icon-verde"></i> Total Recebido <i class="bi bi-arrow-right-short"></i></span><span class="valor res-gasto" id="painel-recebido">R$ 0,00</span></div>
+                <div class="card-resumo destaque-secundario card-clicavel" style="grid-column: span 2;" onclick="mostrarTela('telaclientes')"><span class="rotulo"><i class="bi bi-hourglass-split icon-laranja"></i> Pendente a Receber <i class="bi bi-arrow-right-short"></i></span><span class="valor res-saldo" id="painel-pendente">R$ 0,00</span></div>
+            </div>
+
+            <div class="cartao animar-entrada">
+                <h3><i class="bi bi-bar-chart-line-fill"></i> Desempenho Financeiro</h3>
+                <div class="grafico-container"><canvas id="graficoPrincipal"></canvas></div>
+            </div>
+
+            <div class="cartao animar-entrada">
+                <h3><i class="bi bi-pie-chart-fill"></i> Fluxo de Caixa Analítico</h3>
+                <div class="grafico-container" style="height: 220px;"><canvas id="graficoPizza"></canvas></div>
+            </div>
+        </div>
+
+        <!-- CLIENTES -->
+        <div id="telaclientes" class="tela">
+            <section id="secao-lista" class="secao visivel">
+                <header class="cabecalho animar-entrada">
+                    <div>
+                        <h1>Gestão de Clientes</h1>
+                        <p class="subtitulo-pagina">Carteira privada de investimentos e vendas</p>
+                    </div>
+                    <button class="btn-principal btn-auto" onclick="abrirModalPessoa()"><i class="bi bi-person-plus-fill"></i> Novo Cliente</button>
+                </header>
+                <div class="barra-pesquisa-container animar-entrada">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="input-busca-clientes" placeholder="Pesquisar cliente por nome..." oninput="filtrarClientes()">
+                </div>
+                <div class="grid-pessoas animar-entrada" id="lista-pessoas"></div>
+            </section>
+
+            <!-- PERFIL DO CLIENTE -->
+            <section id="secao-perfil" class="secao">
+                <button class="btn-voltar" onclick="voltarLista()"><i class="bi bi-arrow-left"></i> Voltar para a lista</button>
+                
+                <div class="perfil-card-premium animar-entrada">
+                    <div class="perfil-header-principal">
+                        <div class="foto-perfil-grande" id="foto-perfil"><i class="bi bi-person-fill"></i></div>
+                        <div class="perfil-dados-info">
+                            <h2 id="nome-pessoa">Nome do Cliente</h2>
+                            <p class="cliente-tel-txt" id="tel-pessoa"><i class="bi bi-telephone"></i> --</p>
+                            <p class="cliente-obs-txt" id="obs-pessoa">--</p>
+                        </div>
+                        <div class="perfil-acoes-topo">
+                            <button class="btn-acao-premium editar" onclick="abrirModalEditarPessoa()" title="Editar Cliente"><i class="bi bi-pencil-fill"></i></button>
+                            <button class="btn-acao-premium apagar" onclick="confirmarExcluirPessoa()" title="Excluir Cliente"><i class="bi bi-trash-fill"></i></button>
+                        </div>
+                    </div>
+                    <div id="container-whatsapp" style="margin-top: 14px;"></div>
+                </div>
+
+                <div class="resumo-card animar-entrada">
+                    <h3><i class="bi bi-clipboard-data-fill"></i> Resumo Financeiro do Cliente</h3>
+                    <div class="resumo-grid">
+                        <div class="resumo-item"><span class="resumo-valor" id="total-emprestado">R$ 0,00</span><span class="resumo-label">Total Débito</span></div>
+                        <div class="resumo-item destaque"><span class="resumo-valor" id="total-a-receber">R$ 0,00</span><span class="resumo-label">A Receber</span></div>
+                        <div class="resumo-item"><span class="resumo-valor" id="valor-pago">R$ 0,00</span><span class="resumo-label">Recebido</span></div>
+                    </div>
+                    <div class="progresso-container">
+                        <div class="progresso-info"><span>Progresso de Retorno</span><span id="porcentagem-pago">0%</span></div>
+                        <div class="progresso-barra"><div class="progresso-preenchimento" id="barra-progresso" style="width: 0%"></div></div>
+                    </div>
+                </div>
+
+                <div class="auth-tabs" style="margin-bottom: 16px;">
+                    <button class="auth-tab ativo" id="tab-sub-inv" onclick="alternarSubAba('investimentos')">Investimentos</button>
+                    <button class="auth-tab" id="tab-sub-ven" onclick="alternarSubAba('vendas')">Vendas de Produtos</button>
+                </div>
+
+                <div id="sub-secao-investimentos">
+                    <div class="form-card animar-entrada">
+                        <h3 id="titulo-form"><i class="bi bi-plus-circle-fill"></i> Novo Investimento</h3>
+                        <input type="hidden" id="editando-id" value="">
+                        <div class="form-grid">
+                            <div class="form-grupo"><label>Valor Investido (R$)</label><input type="text" id="valor" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+                            <div class="form-grupo"><label>Nº de Parcelas</label><input type="number" id="parcelas" placeholder="1" min="1" inputmode="numeric"></div>
+                            <div class="form-grupo"><label>Retorno / Juros (%)</label><input type="text" id="juros" class="input-moeda" placeholder="0" inputmode="decimal"></div>
+                            <div class="form-grupo"><label>Data</label><input type="date" id="data"></div>
+                        </div>
+                        <button class="btn-principal" id="btn-salvar" onclick="salvarEmprestimo()"><i class="bi bi-check-lg"></i> Registrar Investimento</button>
+                        <button class="btn-secundario" id="btn-atualizar" onclick="salvarEmprestimo()" style="display:none;"><i class="bi bi-arrow-repeat"></i> Atualizar</button>
+                        <button class="btn-cancelar" id="btn-cancelar" onclick="limparForm()" style="display:none;"><i class="bi bi-x-lg"></i> Cancelar</button>
+                    </div>
+                    <div class="historico-card animar-entrada">
+                        <h3><i class="bi bi-clock-history"></i> Histórico de Investimentos</h3>
+                        <div id="lista-historico"></div>
+                    </div>
+                </div>
+
+                <div id="sub-secao-vendas" style="display: none;">
+                    <div class="form-card animar-entrada">
+                        <h3 id="titulo-form-venda"><i class="bi bi-bag-plus-fill"></i> Nova Venda de Produto</h3>
+                        <input type="hidden" id="editando-venda-id" value="">
+                        <div class="form-grid">
+                            <div class="form-grupo" style="grid-column: span 2;"><label>Nome do Aparelho / Produto *</label><input type="text" id="venda-produto" placeholder="Ex: iPhone 14 Pro Max"></div>
+                            <div class="form-grupo"><label>Preço de Custo (R$)</label><input type="text" id="venda-custo" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+                            <div class="form-grupo"><label>Preço de Venda (R$) *</label><input type="text" id="venda-valor" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+                            <div class="form-grupo"><label>Nº de Parcelas *</label><input type="number" id="venda-parcelas" placeholder="1" min="1" inputmode="numeric"></div>
+                            <div class="form-grupo"><label>Data *</label><input type="date" id="venda-data"></div>
+                            <div class="form-grupo" style="grid-column: span 2;"><label>Link da Imagem do Aparelho (URL) *</label><input type="text" id="venda-foto" placeholder="https://..."></div>
+                        </div>
+                        <button class="btn-principal" id="btn-salvar-venda" onclick="salvarVenda()"><i class="bi bi-check-lg"></i> Registrar Venda</button>
+                        <button class="btn-secundario" id="btn-atualizar-venda" onclick="salvarVenda()" style="display:none;"><i class="bi bi-arrow-repeat"></i> Atualizar</button>
+                        <button class="btn-cancelar" id="btn-cancelar-venda" onclick="limparFormVenda()" style="display:none;"><i class="bi bi-x-lg"></i> Cancelar</button>
+                    </div>
+                    <div class="historico-card animar-entrada">
+                        <h3><i class="bi bi-phone-fill"></i> Produtos Vendidos</h3>
+                        <div id="lista-vendas-produtos"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- CAIXINHAS -->
+        <div id="tela-caixinhas" class="tela">
+            <header class="cabecalho animar-entrada">
+                <div>
+                    <h1>Minhas Caixinhas</h1>
+                    <p class="subtitulo-pagina">Separe salários, debite gastos automaticamente e reinicie todo fim de mês</p>
+                </div>
+                <button class="btn-principal btn-auto" onclick="abrirModalCaixinha()"><i class="bi bi-plus-lg"></i> Nova Caixinha</button>
+            </header>
+            <div class="grade-resumo animar-entrada">
+                <div class="card-resumo destaque-card">
+                    <div class="card-header-icon"><span class="rotulo"><i class="bi bi-piggy-bank-fill"></i> Total nas Caixinhas</span></div>
+                    <span class="valor" id="caixinhas-total-geral">R$ 0,00</span>
+                </div>
+            </div>
+            <div class="grid-caixinhas animar-entrada" id="lista-caixinhas"></div>
+        </div>
+
+        <!-- FINANÇAS -->
+        <div id="tela-financas" class="tela">
+            <div class="cartao animar-entrada">
+                <h2><i class="bi bi-arrow-left-right"></i> Controle de Entradas e Gastos</h2>
+                <div class="form-grid" style="margin-top: 15px;">
+                    <div class="form-grupo"><label>Tipo de Lançamento</label><select id="fin-tipo"><option value="entrada">Entrada (Receita)</option><option value="gasto">Gasto (Despesa)</option></select></div>
+                    <div class="form-grupo"><label>Descrição</label><input type="text" id="fin-titulo" placeholder="Ex: Salário, Mercado..."></div>
+                    <div class="form-grupo"><label>Valor (R$)</label><input type="text" id="fin-valor" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+                    <div class="form-grupo"><label>Categoria / Caixinha Vinculada</label><select id="fin-categoria"><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Salário">Salário / Renda</option><option value="Outros">Outros</option></select></div>
+                    <div class="form-grupo" style="grid-column: span 2;"><label>Data</label><input type="date" id="fin-data"></div>
+                </div>
+                <button class="btn-principal" onclick="salvarFinanca()" style="margin-top: 15px;"><i class="bi bi-check2-circle"></i> Salvar Lançamento</button>
+            </div>
+            <div class="grade-resumo animar-entrada" style="margin-top: 16px;">
+                <div class="card-resumo card-clicavel" onclick="filtrarExtratoFinancas('entrada')"><span class="rotulo"><i class="bi bi-arrow-up-circle-fill icon-verde"></i> Total Entradas <i class="bi bi-arrow-right-short"></i></span><span class="valor res-gasto" id="fin-total-entradas">R$ 0,00</span></div>
+                <div class="card-resumo card-clicavel" onclick="filtrarExtratoFinancas('gasto')"><span class="rotulo"><i class="bi bi-arrow-down-circle-fill icon-vermelho"></i> Total Gastos <i class="bi bi-arrow-right-short"></i></span><span class="valor res-saldo" id="fin-total-gastos">R$ 0,00</span></div>
+            </div>
+            <div class="historico-card animar-entrada">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                    <h3 style="margin:0;"><i class="bi bi-receipt"></i> Extrato de Lançamentos</h3>
+                    <button class="btn-voltar" style="margin:0; padding:4px 10px; font-size:11px;" onclick="filtrarExtratoFinancas('todos')">Ver Todos</button>
+                </div>
+                <div id="lista-financas"></div>
+            </div>
+        </div>
+
+        <!-- PERFIL & PERSONALIZAÇÃO DE SISTEMA -->
+        <div id="tela-perfil" class="tela">
+            <div class="perfil-executivo-wrapper animar-entrada">
+                <div class="cartao-bloco perfil-header-bloco">
+                    <div class="avatar" id="perfil-foto-grande" style="width: 76px; height: 76px; font-size: 32px;"><i class="bi bi-person-fill"></i></div>
+                    <div>
+                        <h2 id="perfil-nome-exibir" style="font-size: 18px; font-weight: 700;">Usuário</h2>
+                        <p id="perfil-email-exibir" style="color: var(--texto-claro); font-size: 13px; margin-top: 2px;">email@exemplo.com</p>
+                    </div>
+                </div>
+                <div class="cartao-bloco">
+                    <h3 class="titulo-bloco"><i class="bi bi-palette2"></i> Personalização do Sistema (5 Temas Exclusivos)</h3>
+                    <p style="font-size: 13px; color: var(--texto-claro); margin-bottom: 12px;">Escolha o modo visual ideal para o seu painel:</p>
+                    <div class="opcoes-tema">
+                        <button class="btn-tema" data-tema-btn="dark" onclick="aplicarTema('dark')"><span class="cor-preview" style="background: #0b1329; border-color: #3b82f6;"></span>Noite Azul</button>
+                        <button class="btn-tema" data-tema-btn="light" onclick="aplicarTema('light')"><span class="cor-preview" style="background: #f8fafc; border-color: #2563eb;"></span>Claro Executivo</button>
+                        <button class="btn-tema" data-tema-btn="emerald" onclick="aplicarTema('emerald')"><span class="cor-preview" style="background: #061814; border-color: #10b981;"></span>Esmeralda Dark</button>
+                        <button class="btn-tema" data-tema-btn="cyber" onclick="aplicarTema('cyber')"><span class="cor-preview" style="background: #0f0c1b; border-color: #a855f7;"></span>Cyber Neon</button>
+                        <button class="btn-tema" data-tema-btn="sunset" onclick="aplicarTema('sunset')"><span class="cor-preview" style="background: #180c10; border-color: #f43f5e;"></span>Sunset Violet</button>
+                    </div>
+                </div>
+                <div class="cartao-bloco">
+                    <h3 class="titulo-bloco"><i class="bi bi-shield-check"></i> Dados Pessoais & Metas</h3>
+                    <div class="dados-cadastrais-grid">
+                        <div class="dado-box"><span class="dado-label">CPF</span><span class="dado-valor" id="perfil-cpf-exibir">Não informado</span></div>
+                        <div class="dado-box"><span class="dado-label">Telefone</span><span class="dado-valor" id="perfil-tel-exibir">Não informado</span></div>
+                        <div class="dado-box" style="grid-column: span 2;"><span class="dado-label">Meta Financeira</span><span class="dado-valor" id="perfil-meta-exibir">R$ 0,00</span></div>
+                    </div>
+                </div>
+                <div class="acoes-perfil-grid">
+                    <button class="btn-principal" onclick="toggleFormularioPerfil()" id="btn-toggle-perfil"><i class="bi bi-pencil-square"></i> Editar Meus Dados & Metas</button>
+                    <button class="btn-sair-sessao" onclick="finalizarSessao()"><i class="bi bi-box-arrow-right"></i> Finalizar Sessão</button>
+                </div>
+            </div>
+            <div class="cartao animar-entrada" id="painel-editar-perfil" style="display: none; margin-top: 16px;">
+                <h2><i class="bi bi-gear-fill"></i> Configurações da Conta</h2>
+                <div class="form-grid" style="margin-top: 15px;">
+                    <div class="form-grupo"><label>Seu Nome Completo</label><input type="text" id="input-meu-nome" placeholder="Seu nome"></div>
+                    <div class="form-grupo"><label>CPF</label><input type="text" id="input-meu-cpf" placeholder="000.000.000-00" maxlength="14"></div>
+                    <div class="form-grupo"><label>Telefone</label><input type="tel" id="input-meu-tel" placeholder="(00) 00000-0000" maxlength="15"></div>
+                    <div class="form-grupo"><label>Meta Financeira (R$)</label><input type="text" id="input-meta-financeira" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+                    <div class="form-grupo" style="grid-column: span 2;"><label>Link da Sua Foto (URL)</label><input type="text" id="input-minha-foto" placeholder="https://..."></div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px; flex-direction: column;">
+                    <button class="btn-principal" onclick="salvarMeuPerfil()"><i class="bi bi-check-lg"></i> Salvar Alterações</button>
+                    <button class="btn-excluir" onclick="apagarMeusDados()"><i class="bi bi-trash-fill"></i> Limpar Dados</button>
+                </div>
+            </div>
+        </div> 
+    </div>
+
+    <!-- MODAIS -->
+    <div class="fundo-modal" id="modal-pessoa">
+        <div class="modal">
+            <button class="btn-fechar-x" onclick="fecharModal()"><i class="bi bi-x-lg"></i></button>
+            <h3 id="modal-titulo">Novo Cliente</h3>
+            <input type="hidden" id="modal-id">
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>Nome Completo *</label><input type="text" id="modal-nome" placeholder="Nome"></div>
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>WhatsApp</label><input type="tel" id="modal-tel" placeholder="(00) 00000-0000" maxlength="15"></div>
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>Observações</label><input type="text" id="modal-obs" placeholder="Cliente VIP"></div>
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>Foto (URL)</label><input type="text" id="modal-foto" placeholder="https://..."></div>
+            <div class="botoes-modal"><button class="btn-cancelar" onclick="fecharModal()" style="display:block;">Cancelar</button><button class="btn-principal" onclick="salvarPessoa()">Salvar</button></div>
+        </div>
+    </div>
+
+    <div class="fundo-modal" id="modal-detalhes">
+        <div class="modal modal-detalhes-executivo">
+            <button class="btn-fechar-x" onclick="fecharDetalhes()"><i class="bi bi-x-lg"></i></button>
+            <div id="conteudo-detalhes"></div>
+            <div class="botoes-modal" style="margin-top: 20px;">
+                <button class="btn-principal" onclick="editarSelecionado()"><i class="bi bi-pencil-fill"></i> Editar</button>
+                <button class="btn-excluir" onclick="excluirSelecionado()"><i class="bi bi-trash-fill"></i> Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="fundo-modal" id="modal-detalhes-venda">
+        <div class="modal modal-detalhes-executivo">
+            <button class="btn-fechar-x" onclick="fecharDetalhesVenda()"><i class="bi bi-x-lg"></i></button>
+            <div id="conteudo-detalhes-venda"></div>
+            <div class="botoes-modal" style="margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button class="btn-principal" onclick="quitarTodasVenda()" style="background: var(--cor-verde);"><i class="bi bi-check-all"></i> Quitar Tudo</button>
+                <button class="btn-principal" onclick="editarVendaSelecionada()"><i class="bi bi-pencil-fill"></i> Editar</button>
+                <button class="btn-excluir" onclick="excluirVendaSelecionada()" style="grid-column: span 2;"><i class="bi bi-trash-fill"></i> Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="fundo-modal" id="modal-caixinha">
+        <div class="modal">
+            <button class="btn-fechar-x" onclick="fecharModalCaixinha()"><i class="bi bi-x-lg"></i></button>
+            <h3 id="modal-caixinha-titulo">Nova Caixinha</h3>
+            <input type="hidden" id="caixinha-edit-id">
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>Nome da Caixinha *</label><input type="text" id="caixinha-nome" placeholder="Ex: Alimentação, Lazer..."></div>
+            <div class="form-grupo" style="margin-bottom: 12px;"><label>Valor Inicial / Salário Separado (R$)</label><input type="text" id="caixinha-meta" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+            <div class="botoes-modal"><button class="btn-cancelar" onclick="fecharModalCaixinha()" style="display:block; margin-top:0;">Cancelar</button><button class="btn-principal" onclick="salvarCaixinha()">Salvar</button></div>
+        </div>
+    </div>
+
+    <div class="fundo-modal" id="modal-movimentar-caixinha">
+        <div class="modal">
+            <button class="btn-fechar-x" onclick="fecharModalMovimentar()"><i class="bi bi-x-lg"></i></button>
+            <h3 id="mov-caixinha-titulo">Adicionar / Debitar</h3>
+            <p id="mov-caixinha-nome" style="text-align:center; color:var(--texto-claro); font-size:13px; margin-bottom:16px;"></p>
+            <input type="hidden" id="mov-caixinha-id">
+            <input type="hidden" id="mov-caixinha-tipo">
+            <div class="form-grupo" style="margin-bottom: 14px;"><label>Valor (R$) *</label><input type="text" id="mov-caixinha-valor" class="input-moeda" placeholder="0,00" inputmode="decimal"></div>
+            <div class="botoes-modal"><button class="btn-cancelar" onclick="fecharModalMovimentar()" style="display:block; margin-top:0;">Cancelar</button><button class="btn-principal" id="btn-confirmar-mov" onclick="confirmarMovimentacaoCaixinha()">Confirmar</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE GUIA DE AJUDA DO SISTEMA -->
+    <div class="fundo-modal" id="modal-ajuda">
+        <div class="modal modal-detalhes-executivo" style="max-width: 460px;">
+            <button class="btn-fechar-x" onclick="fecharModalAjuda()"><i class="bi bi-x-lg"></i></button>
+            <div style="text-align: center; margin-bottom: 16px;">
+                <div style="width: 50px; height: 50px; border-radius: 14px; background: var(--cor-destaque-gradiente); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 10px auto;"><i class="bi bi-info-circle-fill"></i></div>
+                <h3 style="margin: 0; font-size: 18px;">Guia de Ajuda do Sistema</h3>
+                <p style="font-size: 12px; color: var(--texto-claro); margin-top: 4px;">Entenda rapidamente para que serve cada seção:</p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; padding-right: 4px;">
+                <div class="dado-box"><strong style="color:var(--cor-azul);"><i class="bi bi-grid-1x2-fill"></i> Painel Geral:</strong><br><span style="font-size: 12px; color: var(--texto-claro);">Visão geral com saldos consolidados, gráficos e cartões interativos (clique neles para ir direto aos históricos).</span></div>
+                <div class="dado-box"><strong style="color:var(--cor-verde);"><i class="bi bi-people-fill"></i> Clientes:</strong><br><span style="font-size: 12px; color: var(--texto-claro);">Gerencie sua carteira de investimentos e vendas de produtos para cada cliente, controlando parcelas e links do WhatsApp.</span></div>
+                <div class="dado-box"><strong style="color:var(--cor-laranja);"><i class="bi bi-piggy-bank-fill"></i> Caixinhas:</strong><br><span style="font-size: 12px; color: var(--texto-claro);">Separe salários por categorias e debite gastos automaticamente. Reinicia os saldos todo dia 1º de cada mês.</span></div>
+                <div class="dado-box"><strong style="color:var(--cor-azul);"><i class="bi bi-wallet2"></i> Finanças:</strong><br><span style="font-size: 12px; color: var(--texto-claro);">Registre entradas e saídas de dinheiro do dia a dia e visualize extratos completos filtrados.</span></div>
+                <div class="dado-box"><strong style="color:var(--texto);"><i class="bi bi-person-badge-fill"></i> Perfil:</strong><br><span style="font-size: 12px; color: var(--texto-claro);">Alterne entre 5 temas visuais exclusivos e configure seus dados pessoais e metas.</span></div>
+            </div>
+            <div style="margin-top: 18px;">
+                <button class="btn-principal" onclick="fecharModalAjuda()"><i class="bi bi-check-lg">Entendido!</i></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="home.js"></script>
+</body>
+</html>
